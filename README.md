@@ -7,6 +7,8 @@
 
 Each task owns its scripts, tests, and setup notes. GitHub discovers workflow entry points in `.github/workflows/`.
 
+`site/` is the GitHub Pages directory for [the distribution repository](https://pages.wangyitu.tech/action-public-dist/): a static page in the style of [propagon.github.io](https://propagon.github.io/) that renders the published JSON. Both workflows copy it into the distribution repository alongside their data files.
+
 ## Setup and first run
 
 1. As `pekaboo`, create a fine-grained GitHub personal access token. Select only `action-public-dist` and grant **Contents: Read and write**.

@@ -37,14 +37,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node collect-tvbox-issue-urls/collect.mjs dist-output/collect-tvbox-issue-urls
-      - name: Publish URL list and checkpoint together
+      - name: Publish URL list, checkpoint and site together
         working-directory: dist-output
         run: |
+          rm -rf index.html assets
+          cp -r "$GITHUB_WORKSPACE/site/." .
           git config user.name 'katana-task[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add -- collect-tvbox-issue-urls/issue-urls.json collect-tvbox-issue-urls/state.json
+          git add -- collect-tvbox-issue-urls/issue-urls.json collect-tvbox-issue-urls/state.json index.html assets
           if ! git diff --cached --quiet; then
-            git commit -m 'chore(tvbox): collect issue URLs'
+            git commit -m 'chore(tvbox): collect issue URLs and sync site'
             for attempt in 1 2 3; do
               git pull --rebase origin main
               if git push origin HEAD:main; then

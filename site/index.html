@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action Public · Subscription directory</title>
+<meta name="description" content="Daily-collected TVBox source URLs and an aggregated AltStore-style app source, published by pekaboo/action-public.">
+<meta property="og:title" content="Action Public: TVBox URLs and app sources">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="site" id="top">
+<nav aria-label="Main">
+  <a class="logo" href="#top" aria-label="Action Public home">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26 L16 5 L28 26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M10 26 a6 6 0 0 1 12 0" fill="none" stroke="#fff" stroke-width="2"/></svg><span>Action Public</span></a>
+  <div class="links">
+    <a href="#tvbox" data-nav="tvbox">TVBox URLs</a><a href="#apps" data-nav="apps">App Sources</a><a href="#about" data-nav="about">About</a>
+  </div>
+  <a class="btn" href="https://github.com/pekaboo/action-public">Workflows</a>
+</nav>
+</header>
+
+<main>
+<!-- HERO: Earth limb at night with constellation and beams -->
+<section class="panel" aria-labelledby="h-hero" data-nav="home">
+  <svg class="bg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="earth" cx=".5" cy="1.55" r="1.1"><stop offset=".55" stop-color="#0a1a33"/><stop offset=".68" stop-color="#0b1f40"/><stop offset=".7" stop-color="#3d7bff"/><stop offset=".715" stop-color="#9cc4ff" stop-opacity=".6"/><stop offset=".76" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd5ff" stop-opacity=".55"/><stop offset="1" stop-color="#3d7bff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect width="1600" height="1000" fill="#000"/>
+    <g fill="#fff"><circle cx="120" cy="90" r="1.2"/><circle cx="340" cy="210" r="1"/><circle cx="560" cy="60" r="1.4"/><circle cx="820" cy="150" r="1"/><circle cx="1010" cy="80" r="1.2"/><circle cx="1240" cy="190" r="1"/><circle cx="1480" cy="70" r="1.3"/><circle cx="1380" cy="300" r=".9"/><circle cx="220" cy="340" r=".9"/><circle cx="700" cy="300" r="1"/><circle cx="1120" cy="330" r=".8"/><circle cx="1560" cy="420" r="1"/><circle cx="60" cy="480" r=".9"/></g>
+    <rect width="1600" height="1000" fill="url(#earth)"/>
+    <path d="M-100 1000 Q800 520 1700 1000" fill="none" stroke="#5f95ff" stroke-width="2" opacity=".7"/>
+    <g fill="#ffcf7a" opacity=".8"><circle cx="760" cy="840" r="2"/><circle cx="790" cy="860" r="1.5"/><circle cx="820" cy="835" r="2.2"/><circle cx="1050" cy="880" r="1.6"/><circle cx="1080" cy="900" r="2"/><circle cx="500" cy="900" r="1.6"/><circle cx="1240" cy="930" r="1.6"/><circle cx="1210" cy="915" r="1.2"/></g>
+    <ellipse cx="800" cy="1180" rx="1050" ry="620" fill="none" stroke="#fff" stroke-opacity=".18" stroke-dasharray="3 9"/>
+    <path d="M1010 610 L940 870 L1110 870Z" fill="url(#beam)"/>
+    <path d="M1330 700 L1280 930 L1420 930Z" fill="url(#beam)" opacity=".7"/>
+    <path d="M690 600 L620 860 L770 860Z" fill="url(#beam)" opacity=".5"/>
+    <g fill="#e8ecf2">
+      <g transform="translate(1010 605) rotate(-8)"><rect x="-40" y="-6" width="30" height="12" fill="#3d7bff"/><rect x="10" y="-6" width="30" height="12" fill="#3d7bff"/><rect x="-10" y="-9" width="20" height="18" rx="2"/></g>
+      <g transform="translate(1330 695) rotate(12) scale(.7)"><rect x="-40" y="-6" width="30" height="12" fill="#3d7bff"/><rect x="10" y="-6" width="30" height="12" fill="#3d7bff"/><rect x="-10" y="-9" width="20" height="18" rx="2"/></g>
+      <g transform="translate(690 597) rotate(-16) scale(.6)"><rect x="-40" y="-6" width="30" height="12" fill="#3d7bff"/><rect x="10" y="-6" width="30" height="12" fill="#3d7bff"/><rect x="-10" y="-9" width="20" height="18" rx="2"/></g>
+    </g>
+    <path d="M700 597 Q850 560 1000 603 M1022 607 Q1180 630 1318 692" fill="none" stroke="#9cc4ff" stroke-width="1.2" stroke-dasharray="6 6" opacity=".8"/>
+  </svg>
+  <div class="pin"><div>
+    <span class="cap" id="hero-cap">Updated daily · GitHub Actions</span>
+    <h1 id="h-hero">Public subscription directory</h1>
+    <p>TVBox source URLs collected from public issues and configured lists, plus an aggregated app source built from public GitHub code. Both are plain JSON you can paste into your client.</p>
+    <div class="pips">
+      <div class="pip"><span class="pl">TVBox</span><code id="url-tvbox">https://raw.githubusercontent.com/pekaboo/action-public-dist/main/collect-tvbox-issue-urls/issue-urls.json</code><button type="button" data-copy="url-tvbox">Copy</button></div>
+      <div class="pip"><span class="pl">Apps</span><code id="url-apps">https://raw.githubusercontent.com/pekaboo/action-public-dist/main/aggregate-app-sources/merged-source.json</code><button type="button" data-copy="url-apps">Copy</button></div>
+    </div>
+    <a class="btn" href="#tvbox" style="margin-top:28px">Browse the lists</a>
+  </div></div>
+  <span class="scroll-cue" aria-hidden="true"></span>
+</section>
+
+<!-- STATS -->
+<section class="band" aria-label="Statistics">
+  <div class="wrap">
+    <div class="stats">
+      <div><b id="s-urls">—</b><span>TVBox URLs, reachable and deduplicated</span></div>
+      <div><b id="s-apps">—</b><span>Apps in the merged source, newest version each</span></div>
+      <div><b id="s-https">—</b><span>TVBox URLs served over HTTPS</span></div>
+      <div><b id="s-updated">—</b><span>Last TVBox collection run (UTC)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- TVBOX -->
+<section class="band" id="tvbox" data-nav="tvbox" aria-labelledby="h-tvbox">
+  <div class="wrap">
+    <span class="cap">collect-tvbox-issue-urls</span>
+    <h2 id="h-tvbox">TVBox source URLs</h2>
+    <p class="lead">HTTP(S) links extracted from public issues, comments and configured source lists. Each one answered a reachability probe from the last run. Media files and pull requests are excluded.</p>
+    <div class="toolbar">
+      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q-tvbox" placeholder="Search name or URL" autocomplete="off"></label>
+      <div class="chips" id="chips-tvbox" role="group" aria-label="Filter by kind"></div>
+    </div>
+    <p class="count" id="count-tvbox"></p>
+    <div class="list" id="list-tvbox"></div>
+  </div>
+</section>
+
+<!-- APPS -->
+<section class="band" id="apps" data-nav="apps" aria-labelledby="h-apps">
+  <div class="wrap">
+    <span class="cap">aggregate-app-sources</span>
+    <h2 id="h-apps">App sources</h2>
+    <p class="lead">AltStore-style source merged from public GitHub repositories. Locked apps are removed, downloads are checked for reachability, and only the newest version of each bundle identifier is kept.</p>
+    <div class="toolbar">
+      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q-apps" placeholder="Search name, developer or bundle id" autocomplete="off"></label>
+    </div>
+    <p class="count" id="count-apps"></p>
+    <div class="apps" id="list-apps"></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="band" id="about" data-nav="about" aria-labelledby="h-about">
+  <div class="wrap">
+    <span class="cap">About</span>
+    <h2 id="h-about">How the lists are built</h2>
+    <p class="lead">Two workflows in <a href="https://github.com/pekaboo/action-public" style="text-decoration:underline">pekaboo/action-public</a> run every morning (China Standard Time) and publish JSON to this repository. GitHub Pages serves this page from the same branch, so it always shows the last successful run.</p>
+    <div class="res" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin-top:48px">
+      <div style="padding:32px 32px 32px 0;border-bottom:1px solid var(--line)"><h3>11:23 · App sources</h3><p style="color:var(--mute)">Searches public code for app-source JSON, drops locked entries, verifies downloads and commits <code style="font:13px 'JetBrains Mono',monospace">merged-source.json</code>.</p></div>
+      <div style="padding:32px 32px 32px 0;border-bottom:1px solid var(--line)"><h3>11:37 · TVBox URLs</h3><p style="color:var(--mute)">Scans issues and comments incrementally, merges configured lists, probes every URL and commits <code style="font:13px 'JetBrains Mono',monospace">issue-urls.json</code>.</p></div>
+      <div style="padding:32px 32px 32px 0;border-bottom:1px solid var(--line)"><h3>Limits</h3><p style="color:var(--mute)">Checks are HTTP reachability only. They do not verify TVBox compatibility, package integrity, safety or licensing. Use only content you are authorized to use.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site"><div class="foot">
+  <div><b>ACTION PUBLIC</b> · <span>Distribution of pekaboo/action-public</span><p>Data files are committed by GitHub Actions; the page reads them directly from this repository.</p></div>
+  <div><a href="https://github.com/pekaboo/action-public-dist" style="text-decoration:underline">action-public-dist</a></div>
+</div></footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
