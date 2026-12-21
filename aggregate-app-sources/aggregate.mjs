@@ -244,7 +244,7 @@ export async function aggregate({ token, repository, branch, output = 'data/app-
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   aggregate({ token: process.env.GH_PAT, repository: process.env.SOURCE_REPOSITORY || process.env.GITHUB_REPOSITORY,
-    branch: process.env.SOURCE_BRANCH }).catch((error) => {
+    branch: process.env.SOURCE_BRANCH, output: process.env.SOURCE_OUTPUT }).catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   });

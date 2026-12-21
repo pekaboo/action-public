@@ -26,23 +26,23 @@ jobs:
           node-version: '22'
       - name: Test collector
         run: node --test collect-tvbox-issue-urls/collect.test.mjs
-      - name: Check out PR Board
+      - name: Check out distribution repository
         uses: actions/checkout@v5
         with:
-          repository: wang-neo/pr-board
+          repository: pekaboo/action-public-dist
           ref: main
-          token: ${{ secrets.PR_BOARD_TOKEN }}
-          path: pr-board-output
+          token: ${{ secrets.DIST_PUBLISH_TOKEN }}
+          path: dist-output
       - name: Collect links from public issues and comments
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node collect-tvbox-issue-urls/collect.mjs pr-board-output/data/tvbox-silicon
+        run: node collect-tvbox-issue-urls/collect.mjs dist-output/collect-tvbox-issue-urls
       - name: Publish URL list and checkpoint together
-        working-directory: pr-board-output
+        working-directory: dist-output
         run: |
           git config user.name 'katana-task[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add -- data/tvbox-silicon/issue-urls.json data/tvbox-silicon/state.json
+          git add -- collect-tvbox-issue-urls/issue-urls.json collect-tvbox-issue-urls/state.json
           if ! git diff --cached --quiet; then
             git commit -m 'chore(tvbox): collect issue URLs'
             for attempt in 1 2 3; do
@@ -53,4 +53,4 @@ jobs:
               if [ "$attempt" -eq 3 ]; then exit 1; fi
             done
           fi
-          echo '[Download issue-urls.json](https://raw.githubusercontent.com/wang-neo/pr-board/main/data/tvbox-silicon/issue-urls.json)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[Download issue-urls.json](https://raw.githubusercontent.com/pekaboo/action-public-dist/main/collect-tvbox-issue-urls/issue-urls.json)' >> "$GITHUB_STEP_SUMMARY"

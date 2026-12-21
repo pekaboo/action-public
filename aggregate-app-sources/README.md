@@ -1,17 +1,17 @@
 # App source aggregation
 
-`.github/workflows/aggregate-app-sources.yml` searches public GitHub code for app-source JSON, filters locked applications, checks downloads and commits `data/app-source/merged-source.json` to `wang-neo/katana-task` on `main`. Applications are ordered by `versionDate`, newest first.
+`.github/workflows/aggregate-app-sources.yml` searches public GitHub code for app-source JSON, filters locked applications, checks downloads and commits `aggregate-app-sources/merged-source.json` to `pekaboo/action-public-dist` on `main`. Applications are ordered by `versionDate`, newest first.
 
 ## Setup and use
 
-1. Set the `APP_SOURCE_TOKEN` secret to a credential supporting authenticated public GitHub code search. Set the separate `APP_SOURCE_PUBLISH_TOKEN` secret to a credential with Contents write access to `wang-neo/katana-task`. Branch rules must permit the publisher's commit.
-2. Run **Actions → Aggregate App Sources → Run workflow** on the default branch. The job publishes only `data/app-source/merged-source.json` to the original repository. Reports are not uploaded to this public repository.
+1. Set the `APP_SOURCE_TOKEN` secret to a credential supporting authenticated public GitHub code search. Set the separate `DIST_PUBLISH_TOKEN` secret to a credential scoped to `pekaboo/action-public-dist` with Contents write access. Branch rules must permit the publisher's commit.
+2. Run **Actions → Aggregate App Sources → Run workflow** on the default branch. The job publishes only `aggregate-app-sources/merged-source.json` to the distribution repository. Reports are not uploaded to this public repository.
 3. After verifying the new workflow and stopping the old one, set the `ENABLE_AGGREGATE_APP_SOURCES_SCHEDULE` repository variable to `true` to run daily at 03:23 UTC (11:23 China Standard Time).
 
-The original subscription URL is unchanged and still requires access to the private `wang-neo/katana-task` repository:
+After the first successful publish, the public subscription is available at:
 
 ```text
-https://raw.githubusercontent.com/wang-neo/katana-task/main/data/app-source/merged-source.json
+https://raw.githubusercontent.com/pekaboo/action-public-dist/main/aggregate-app-sources/merged-source.json
 ```
 
 ## Rules and limits
