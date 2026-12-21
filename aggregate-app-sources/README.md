@@ -4,7 +4,7 @@
 
 ## Setup and use
 
-1. Set the `APP_SOURCE_TOKEN` secret to a credential supporting authenticated public GitHub code search. Set the separate `DIST_PUBLISH_TOKEN` secret to a credential scoped to `pekaboo/action-public-dist` with Contents write access. Branch rules must permit the publisher's commit.
+1. Set `DIST_PUBLISH_TOKEN` to a fine-grained GitHub token scoped to `pekaboo/action-public-dist` with Contents read and write access. The same secret authenticates public code search and publication. Branch rules must permit the publisher's commit.
 2. Run **Actions → Aggregate App Sources → Run workflow** on the default branch. The job publishes only `aggregate-app-sources/merged-source.json` to the distribution repository. Reports are not uploaded to this public repository.
 3. After verifying the new workflow and stopping the old one, set the `ENABLE_AGGREGATE_APP_SOURCES_SCHEDULE` repository variable to `true` to run daily at 03:23 UTC (11:23 China Standard Time).
 
@@ -31,5 +31,5 @@ https://raw.githubusercontent.com/pekaboo/action-public-dist/main/aggregate-app-
 ```sh
 node --test scripts/app-source/aggregate.test.mjs
 # Live run (uses your token and makes external HTTP requests):
-GH_PAT=... GITHUB_REPOSITORY=owner/repo SOURCE_BRANCH=main node scripts/app-source/aggregate.mjs
+DIST_PUBLISH_TOKEN=... SOURCE_REPOSITORY=owner/repo SOURCE_BRANCH=main node aggregate-app-sources/aggregate.mjs
 ```

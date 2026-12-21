@@ -29,7 +29,7 @@ jobs:
         run: node --test aggregate-app-sources/aggregate.test.mjs
       - name: Discover, filter, validate and merge sources
         env:
-          GH_PAT: ${{ secrets.APP_SOURCE_TOKEN }}
+          DIST_PUBLISH_TOKEN: ${{ secrets.DIST_PUBLISH_TOKEN }}
           SOURCE_REPOSITORY: pekaboo/action-public-dist
           SOURCE_OUTPUT: aggregate-app-sources
           SOURCE_BRANCH: main

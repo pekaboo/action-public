@@ -175,7 +175,7 @@ async function mapLimit(items, limit, fn) {
 }
 
 export async function aggregate({ token, repository, branch, output = 'data/app-source', send = request }) {
-  if (!token) throw new Error('APP_SOURCE_TOKEN or GH_PAT is required for GitHub code search');
+  if (!token) throw new Error('DIST_PUBLISH_TOKEN is required for GitHub code search');
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !branch) {
     throw new Error('GITHUB_REPOSITORY and SOURCE_BRANCH are required');
   }
@@ -243,7 +243,7 @@ export async function aggregate({ token, repository, branch, output = 'data/app-
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  aggregate({ token: process.env.GH_PAT, repository: process.env.SOURCE_REPOSITORY || process.env.GITHUB_REPOSITORY,
+  aggregate({ token: process.env.DIST_PUBLISH_TOKEN, repository: process.env.SOURCE_REPOSITORY || process.env.GITHUB_REPOSITORY,
     branch: process.env.SOURCE_BRANCH, output: process.env.SOURCE_OUTPUT }).catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
