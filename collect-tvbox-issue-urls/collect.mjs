@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkReachability, probeUrl } from './reachability.mjs';
+import { request } from '../aggregate-app-sources/aggregate.mjs';
 
 const api = 'https://api.github.com/repos/jo32/tvbox-silicon/';
 const overlapMs = 5 * 60 * 1000;
@@ -49,18 +50,20 @@ function issueNumber(url) {
   return Number(match[1]);
 }
 
+function rememberUrl(urls, url) {
+  const parsed = new URL(url);
+  if (isExcludedUrl(parsed)) return;
+  const key = parsed.href;
+  const existing = urls.get(key);
+  // Keep an original spelling; prefer the shortest one for a stable result.
+  if (existing === undefined || url.length < existing.length || (url.length === existing.length && url < existing)) {
+    urls.set(key, url);
+  }
+}
+
 export async function collect(get, previous, startedAt) {
   const urls = new Map();
-  function remember(url) {
-    const parsed = new URL(url);
-    if (isExcludedUrl(parsed)) return;
-    const key = parsed.href;
-    const existing = urls.get(key);
-    // Keep an original spelling; prefer the shortest one for a stable result.
-    if (existing === undefined || url.length < existing.length || (url.length === existing.length && url < existing)) {
-      urls.set(key, url);
-    }
-  }
+  const remember = url => rememberUrl(urls, url);
   for (const url of previous?.urls ?? []) remember(url);
   const cursor = previous?.lastSuccessfulStart;
   if (cursor !== undefined && (!Number.isFinite(Date.parse(cursor)) || cursor > startedAt)) {
@@ -123,7 +126,25 @@ function formatItem(url) {
   }
 }
 
-export async function updateDirectory(directory, get, startedAt, probe) {
+export async function readDefinedSources(sources, send = request) {
+  const items = [];
+  for (const source of sources) {
+    const url = new URL(source);
+    if (url.origin !== 'https://raw.githubusercontent.com' || url.username || url.password) {
+      throw new Error('Defined source lists must use raw.githubusercontent.com over HTTPS.');
+    }
+    const { status, body } = await send(url.href, { redirects: 0, signal: AbortSignal.timeout(15_000) });
+    if (status !== 200) throw new Error(`Defined source list fetch failed: HTTP ${status}.`);
+    const urls = JSON.parse(body)?.urls;
+    if (!Array.isArray(urls) || urls.some(item => typeof item?.url !== 'string' || typeof item.name !== 'string')) {
+      throw new Error('A defined source list must contain urls with url and name fields.');
+    }
+    for (const item of urls) items.push(item);
+  }
+  return items;
+}
+
+export async function updateDirectory(directory, get, startedAt, probe, definedItems = []) {
   const state = await readJson(join(directory, stateName));
   const output = await readJson(join(directory, outputName));
   if ((state !== undefined && (output === undefined || typeof state?.lastSuccessfulStart !== 'string')) ||
@@ -131,19 +152,41 @@ export async function updateDirectory(directory, get, startedAt, probe) {
         typeof item !== 'string' && (typeof item?.url !== 'string' || typeof item.name !== 'string'))))) {
     throw new Error('Invalid collector state or URL list.');
   }
-  const urls = output?.urls.map(item => typeof item === 'string' ? item : item.url);
   const retry = state?.retryUrls ?? [];
-  if (!Array.isArray(retry) || retry.some(url => typeof url !== 'string')) throw new Error('Invalid retry URL list.');
-  const result = await collect(get, { urls: [...(urls ?? []), ...retry], lastSuccessfulStart: state?.lastSuccessfulStart }, startedAt);
+  const previousDefined = state?.definedOnlyUrls ?? [];
+  for (const list of [retry, previousDefined]) {
+    if (!Array.isArray(list) || list.some(url => typeof url !== 'string')) throw new Error('Invalid checkpoint URL list.');
+  }
+  const definedOnly = new Set(previousDefined);
+  const storedIssueUrls = (output?.urls ?? []).map(item => typeof item === 'string' ? item : item.url)
+    .filter(url => !definedOnly.has(new URL(url).href));
+  const result = await collect(get, { urls: [...storedIssueUrls, ...retry], lastSuccessfulStart: state?.lastSuccessfulStart }, startedAt);
+  const merged = new Map(result.urls.map(url => [new URL(url).href, url]));
+  const issueKeys = new Set(merged.keys());
+  const names = new Map();
+  for (const item of definedItems) {
+    let parsed;
+    try { parsed = new URL(item.url); } catch { continue; }
+    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password || isExcludedUrl(parsed)) continue;
+    rememberUrl(merged, item.url);
+    if (item.name.trim() && !names.has(parsed.href)) names.set(parsed.href, item.name.trim());
+  }
+  const candidates = [...merged.values()].sort();
   const { reachable, retryUrls } = probe
-    ? await checkReachability(result.urls, probe)
-    : { reachable: result.urls, retryUrls: [] };
+    ? await checkReachability(candidates, probe)
+    : { reachable: candidates, retryUrls: [] };
   if (!reachable.length && retryUrls.length) throw new Error('No reachable URLs and some checks need retry; preserving previous output and checkpoint.');
+  const pendingIssues = retryUrls.filter(url => issueKeys.has(new URL(url).href));
+  const publishedDefined = reachable.map(url => new URL(url).href).filter(key => !issueKeys.has(key));
   await mkdir(directory, { recursive: true });
-  await writeFile(join(directory, outputName), JSON.stringify({ urls: reachable.map(formatItem) }, null, 2) + '\n');
+  await writeFile(join(directory, outputName), JSON.stringify({ urls: reachable.map(url => {
+    const name = names.get(new URL(url).href);
+    return name ? { url, name } : formatItem(url);
+  }) }, null, 2) + '\n');
   await writeFile(join(directory, stateName), JSON.stringify({
     lastSuccessfulStart: result.lastSuccessfulStart,
-    ...(retryUrls.length ? { retryUrls } : {}),
+    ...(pendingIssues.length ? { retryUrls: pendingIssues } : {}),
+    ...(publishedDefined.length ? { definedOnlyUrls: publishedDefined } : {}),
   }, null, 2) + '\n');
   return reachable.length;
 }
@@ -152,6 +195,9 @@ async function main() {
   const directory = process.argv[2];
   const token = process.env.GITHUB_TOKEN;
   if (!directory || !token) throw new Error('An output directory and GITHUB_TOKEN are required.');
+  const sources = JSON.parse(await readFile(new URL('./sources.json', import.meta.url), 'utf8'));
+  if (!Array.isArray(sources) || sources.some(source => typeof source !== 'string')) throw new Error('Invalid defined source list configuration.');
+  const definedItems = await readDefinedSources(sources);
   const count = await updateDirectory(directory, async (path, params) => {
     const url = new URL(path, api);
     url.search = new URLSearchParams(params);
@@ -168,7 +214,7 @@ async function main() {
       }
       throw new Error(`GitHub API request failed: HTTP ${response.status} (${path}).`);
     }
-  }, new Date().toISOString(), probeUrl);
+  }, new Date().toISOString(), probeUrl, definedItems);
   console.log(`Collected ${count} reachable unique URLs.`);
 }
 

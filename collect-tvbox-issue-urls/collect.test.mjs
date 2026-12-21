@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { collect, extractUrls, updateDirectory } from './collect.mjs';
+import { collect, extractUrls, readDefinedSources, updateDirectory } from './collect.mjs';
 import { probeUrl } from './reachability.mjs';
 
 const start = '2026-11-24T03:37:00.000Z';
@@ -165,6 +165,53 @@ test('publishes only reachable URLs and retries transient failures after advanci
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('merges a defined list with issue links, preserves custom names and checks duplicates only once', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'tvbox-defined-sources-'));
+  try {
+    const checked = [];
+    const get = async path => path === 'issues' ? [{ number: 1,
+      body: 'https://same.example https://issue.example/list.json' }] : [];
+    const probe = async url => { checked.push(url); return url.includes('down.example') ? 'unreachable' : 'reachable'; };
+    await updateDirectory(directory, get, start, probe, [
+      { url: 'https://same.example/', name: 'Defined name' },
+      { url: 'https://defined.example/feed', name: 'Defined only' },
+      { url: 'https://down.example/feed', name: 'Unreachable' },
+      { url: 'https://defined.example/photo.jpg', name: 'Excluded image' },
+    ]);
+    const output = JSON.parse(await readFile(join(directory, 'issue-urls.json'), 'utf8'));
+    assert.deepEqual(output.urls, [
+      { url: 'https://defined.example/feed', name: 'Defined only' },
+      { url: 'https://issue.example/list.json', name: 'list.json' },
+      { url: 'https://same.example', name: 'Defined name' },
+    ]);
+    assert.equal(checked.length, 4);
+    assert.equal(checked.filter(url => url.includes('same.example')).length, 1);
+    assert.equal(checked.some(url => url.endsWith('.jpg')), false);
+    await updateDirectory(directory, async () => [], next, probe, []);
+    const updated = JSON.parse(await readFile(join(directory, 'issue-urls.json'), 'utf8'));
+    assert.deepEqual(updated.urls, [
+      { url: 'https://issue.example/list.json', name: 'list.json' },
+      { url: 'https://same.example', name: 'same.example' },
+    ]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('reads configured raw GitHub lists without redirects or credentials and rejects incomplete sources', async () => {
+  const raw = 'https://raw.githubusercontent.com/owner/repo/ref/list.json';
+  const urls = [{ url: 'https://example.com/feed', name: 'Custom name' }];
+  assert.deepEqual(await readDefinedSources([raw], async (url, options) => {
+    assert.equal(url, raw);
+    assert.equal(options.redirects, 0);
+    assert.equal(options.headers, undefined);
+    return { status: 200, body: JSON.stringify({ urls }) };
+  }), urls);
+  await assert.rejects(readDefinedSources([raw], async () => ({ status: 503 })), /HTTP 503/);
+  await assert.rejects(readDefinedSources([raw], async () => ({ status: 200, body: '{"urls":[{}]}' })), /url and name/);
+  await assert.rejects(readDefinedSources(['https://example.com/list.json'], () => assert.fail('Unexpected fetch')), /raw.githubusercontent.com/);
 });
 
 test('a failed comment fetch leaves both the published list and checkpoint unchanged', async () => {

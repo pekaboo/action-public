@@ -2,6 +2,12 @@
 
 `.github/workflows/collect-tvbox-issue-urls.yml` supports manual dispatch. After verifying the new workflow and stopping the old one, set the `ENABLE_COLLECT_TVBOX_SCHEDULE` repository variable to `true` to run daily at 03:37 UTC (11:37 China Standard Time). It collects HTTP(S) URLs from public issue titles, bodies, and comments in `jo32/tvbox-silicon`, including closed issues but excluding pull requests and their comments. Before publication it checks the collected URLs for anonymous HTTP reachability.
 
+## Defined sources
+
+[`sources.json`](sources.json) lists public raw GitHub JSON files to read on every run, in addition to the incremental issue and comment scan. Each file must contain `{ "urls": [{ "url": "https://example.com/feed.json", "name": "My feed" }] }`. The default list points to a pinned `lmw.json` revision in `tushen6/Tomorrow`. Add trusted `https://raw.githubusercontent.com/` file URLs to the array to include more lists. The collector does not crawl repositories or follow redirects for list files.
+
+Both inputs share the same exclusion, deduplication and reachability rules. A nonempty defined name overrides the automatically derived name for the same URL; the first defined name wins. Removing a URL from the configured lists removes it from future output unless it was also collected from issues or comments. If a configured list cannot be fetched or validated, the job leaves the previous publication and checkpoint unchanged.
+
 The first run reads all available issues and comments. Later runs use GitHub's `since` filter on both lists, with a five-minute overlap measured from the start of the last successful run. Existing and new URLs are deduplicated by their parsed URL (including hostname case, default ports, and an empty root path versus `/`). The shortest original spelling is kept, with lexicographic tie-breaking. Distinct protocols, non-equivalent paths, query strings, and fragments are retained. The result is sorted. URLs removed from upstream text are not removed from this historical collection. Embedded username/password links are excluded; query strings and fragments are retained, so any values already present in public links remain public. Reachability is measured from the GitHub runner and does not verify TVBox compatibility, content safety, or authorization to use the linked content.
 
 GitHub pull request URLs (including diff, patch, and API URLs) are excluded from both the existing list and new results. Ordinary GitHub issue and repository URLs are retained.
