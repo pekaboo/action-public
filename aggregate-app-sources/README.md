@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/pekaboo/action-public-dist/main/aggregate-app-
 ## Local verification
 
 ```sh
-node --test scripts/app-source/aggregate.test.mjs
+node --test aggregate-app-sources/aggregate.test.mjs
 # Live run (uses your token and makes external HTTP requests):
 DIST_PUBLISH_TOKEN=... SOURCE_REPOSITORY=owner/repo SOURCE_BRANCH=main node aggregate-app-sources/aggregate.mjs
 ```

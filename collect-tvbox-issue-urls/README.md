@@ -12,4 +12,4 @@ The workflow uses `DIST_PUBLISH_TOKEN` (Contents write access to `pekaboo/action
 
 After the first successful publication, use the [public Raw JSON URL](https://raw.githubusercontent.com/pekaboo/action-public-dist/main/collect-tvbox-issue-urls/issue-urls.json). Its schema is `{ "urls": [{ "url": "https://example.com/source.json", "name": "source.json" }] }`. Names are derived from the decoded filename when the path ends in a file extension, otherwise from the hostname. The collector reads the older string-array format for automatic migration without resetting the checkpoint. Consumers should read `item.url` instead of treating each item as a string.
 
-Offline verification: `node --test scripts/tvbox-silicon/collect.test.mjs`.
+Offline verification: `node --test collect-tvbox-issue-urls/collect.test.mjs`.
