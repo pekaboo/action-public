@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { checkReachability, probeUrl } from './reachability.mjs';
 
 const api = 'https://api.github.com/repos/jo32/tvbox-silicon/';
 const overlapMs = 5 * 60 * 1000;
@@ -122,7 +123,7 @@ function formatItem(url) {
   }
 }
 
-export async function updateDirectory(directory, get, startedAt) {
+export async function updateDirectory(directory, get, startedAt, probe) {
   const state = await readJson(join(directory, stateName));
   const output = await readJson(join(directory, outputName));
   if ((state !== undefined && (output === undefined || typeof state?.lastSuccessfulStart !== 'string')) ||
@@ -131,11 +132,20 @@ export async function updateDirectory(directory, get, startedAt) {
     throw new Error('Invalid collector state or URL list.');
   }
   const urls = output?.urls.map(item => typeof item === 'string' ? item : item.url);
-  const result = await collect(get, { urls, lastSuccessfulStart: state?.lastSuccessfulStart }, startedAt);
+  const retry = state?.retryUrls ?? [];
+  if (!Array.isArray(retry) || retry.some(url => typeof url !== 'string')) throw new Error('Invalid retry URL list.');
+  const result = await collect(get, { urls: [...(urls ?? []), ...retry], lastSuccessfulStart: state?.lastSuccessfulStart }, startedAt);
+  const { reachable, retryUrls } = probe
+    ? await checkReachability(result.urls, probe)
+    : { reachable: result.urls, retryUrls: [] };
+  if (!reachable.length && retryUrls.length) throw new Error('No reachable URLs and some checks need retry; preserving previous output and checkpoint.');
   await mkdir(directory, { recursive: true });
-  await writeFile(join(directory, outputName), JSON.stringify({ urls: result.urls.map(formatItem) }, null, 2) + '\n');
-  await writeFile(join(directory, stateName), JSON.stringify({ lastSuccessfulStart: result.lastSuccessfulStart }, null, 2) + '\n');
-  return result.urls.length;
+  await writeFile(join(directory, outputName), JSON.stringify({ urls: reachable.map(formatItem) }, null, 2) + '\n');
+  await writeFile(join(directory, stateName), JSON.stringify({
+    lastSuccessfulStart: result.lastSuccessfulStart,
+    ...(retryUrls.length ? { retryUrls } : {}),
+  }, null, 2) + '\n');
+  return reachable.length;
 }
 
 async function main() {
@@ -158,8 +168,8 @@ async function main() {
       }
       throw new Error(`GitHub API request failed: HTTP ${response.status} (${path}).`);
     }
-  }, new Date().toISOString());
-  console.log(`Collected ${count} unique URLs.`);
+  }, new Date().toISOString(), probeUrl);
+  console.log(`Collected ${count} reachable unique URLs.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

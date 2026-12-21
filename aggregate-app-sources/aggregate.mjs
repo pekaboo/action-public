@@ -56,14 +56,14 @@ function publicLookup(host, options, callback) {
 }
 
 // DNS is validated inside the connection lookup, including every redirect hop.
-export function request(value, { method = 'GET', headers = {}, body = true, redirects = 5 } = {}) {
+export function request(value, { method = 'GET', headers = {}, body = true, redirects = 5, signal } = {}) {
   return new Promise((resolve, reject) => {
     let url;
     try {
       url = validateURL(value);
     } catch (error) { reject(error); return; }
     const transport = url.protocol === 'https:' ? https : http;
-    const req = transport.request(url, { method, headers, lookup: publicLookup }, (res) => {
+    const req = transport.request(url, { method, headers, lookup: publicLookup, signal, agent: signal ? false : undefined }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
         res.destroy();
         if (!redirects) return reject(new Error('Too many redirects'));
@@ -74,7 +74,7 @@ export function request(value, { method = 'GET', headers = {}, body = true, redi
         if (headers.Authorization && next.origin !== url.origin) {
           return reject(new Error('Authenticated cross-origin redirect blocked'));
         }
-        resolve(request(next.href, { method, headers, body, redirects: redirects - 1 }));
+        resolve(request(next.href, { method, headers, body, redirects: redirects - 1, signal }));
         return;
       }
       const result = { status: res.statusCode, headers: res.headers, url: url.href, body: '' };

@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { collect, extractUrls, updateDirectory } from './collect.mjs';
+import { probeUrl } from './reachability.mjs';
 
 const start = '2026-11-24T03:37:00.000Z';
 const next = '2026-11-25T03:37:00.000Z';
@@ -122,6 +123,45 @@ test('migrates the legacy list and reuses the new object list without resetting 
     assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), expected);
     await updateDirectory(directory, async () => [], '2026-11-26T03:37:00.000Z');
     assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), expected);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('probes only public URLs and falls back to a bounded GET without credentials', async () => {
+  const calls = [];
+  const send = async (url, options) => {
+    calls.push(options);
+    return { status: options.method === 'HEAD' ? 405 : 206 };
+  };
+  assert.equal(await probeUrl('http://127.0.0.1/config.json', send), 'unreachable');
+  assert.equal(await probeUrl('https://example.com:8080/config.json', send), 'unreachable');
+  assert.equal(calls.length, 0);
+  assert.equal(await probeUrl('https://example.com/config.json', send), 'reachable');
+  assert.deepEqual(calls.map(({ method, headers, body }) => ({ method, headers, body })), [
+    { method: 'HEAD', headers: undefined, body: false },
+    { method: 'GET', headers: { Range: 'bytes=0-0' }, body: false },
+  ]);
+  assert.equal(await probeUrl('https://example.com/gone.json', async () => ({ status: 404 })), 'unreachable');
+  assert.equal(await probeUrl('https://example.com/retry.json', async () => ({ status: 429 })), 'retry');
+});
+
+test('publishes only reachable URLs and retries transient failures after advancing the issue cursor', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'tvbox-reachability-'));
+  try {
+    const get = async path => path === 'issues' ? [{ number: 1,
+      body: 'https://alive.example https://retry.example https://gone.example' }] : [];
+    const probe = async url => url.includes('retry') ? 'retry' : url.includes('gone') ? 'unreachable' : 'reachable';
+    await updateDirectory(directory, get, start, probe);
+    const json = async name => JSON.parse(await readFile(join(directory, name), 'utf8'));
+    assert.deepEqual((await json('issue-urls.json')).urls.map(item => item.url), ['https://alive.example']);
+    assert.deepEqual(await json('state.json'), { lastSuccessfulStart: start, retryUrls: ['https://retry.example'] });
+    await updateDirectory(directory, async () => [], next, async () => 'reachable');
+    assert.deepEqual((await json('issue-urls.json')).urls.map(item => item.url), ['https://alive.example', 'https://retry.example']);
+    assert.deepEqual(await json('state.json'), { lastSuccessfulStart: next });
+    await assert.rejects(updateDirectory(directory, async () => [], '2026-11-26T03:37:00.000Z', async () => 'retry'), /preserving/);
+    assert.deepEqual(await json('state.json'), { lastSuccessfulStart: next });
+    assert.equal((await json('issue-urls.json')).urls.length, 2);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
