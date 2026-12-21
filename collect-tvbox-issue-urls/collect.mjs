@@ -135,6 +135,17 @@ export async function readDefinedSources(sources, send = request) {
     }
     const { status, body } = await send(url.href, { redirects: 0, signal: AbortSignal.timeout(15_000) });
     if (status !== 200) throw new Error(`Defined source list fetch failed: HTTP ${status}.`);
+    if (url.pathname.toLowerCase().endsWith('.txt')) {
+      const before = items.length;
+      for (const line of body.split(/\r?\n/)) {
+        const links = extractUrls(line);
+        if (!links.length) continue;
+        const name = line.slice(0, line.search(/https?:\/\//i)).trim().replace(/[:：]\s*$/, '');
+        for (const link of links) items.push({ url: link, name });
+      }
+      if (items.length === before) throw new Error('A defined text source contains no eligible URLs.');
+      continue;
+    }
     const urls = JSON.parse(body)?.urls;
     if (!Array.isArray(urls) || urls.some(item => typeof item?.url !== 'string' || typeof item.name !== 'string')) {
       throw new Error('A defined source list must contain urls with url and name fields.');

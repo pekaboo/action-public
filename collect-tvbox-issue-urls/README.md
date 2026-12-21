@@ -4,7 +4,7 @@
 
 ## Defined sources
 
-[`sources.json`](sources.json) lists public raw GitHub JSON files to read on every run, in addition to the incremental issue and comment scan. Each file must contain `{ "urls": [{ "url": "https://example.com/feed.json", "name": "My feed" }] }`. The default list points to a pinned `lmw.json` revision in `tushen6/Tomorrow`. Add trusted `https://raw.githubusercontent.com/` file URLs to the array to include more lists. The collector does not crawl repositories or follow redirects for list files.
+[`sources.json`](sources.json) lists public raw GitHub files to read on every run, in addition to the incremental issue and comment scan. The six entries use branch URLs, so updates to those files are picked up on the next run. JSON lists, including `TVBox.stor`, must contain `{ "urls": [{ "url": "https://example.com/feed.json", "name": "My feed" }] }`. For `.txt` files such as `shareapi.txt`, the collector extracts HTTP(S) URLs line by line and uses text before the first URL as a name when present. Add trusted `https://raw.githubusercontent.com/` file URLs to the array to include more lists. The collector does not crawl repositories or follow redirects for list files.
 
 Both inputs share the same exclusion, deduplication and reachability rules. A nonempty defined name overrides the automatically derived name for the same URL; the first defined name wins. Removing a URL from the configured lists removes it from future output unless it was also collected from issues or comments. If a configured list cannot be fetched or validated, the job leaves the previous publication and checkpoint unchanged.
 

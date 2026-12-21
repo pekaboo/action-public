@@ -214,6 +214,16 @@ test('reads configured raw GitHub lists without redirects or credentials and rej
   await assert.rejects(readDefinedSources(['https://example.com/list.json'], () => assert.fail('Unexpected fetch')), /raw.githubusercontent.com/);
 });
 
+test('reads URL lines from a configured text source, with optional inline names', async () => {
+  const raw = 'https://raw.githubusercontent.com/owner/repo/main/list.txt';
+  const send = async () => ({ status: 200, body: 'Header\r\nPrimary： https://example.com/feed.json\r\nhttps://example.org/list\n' });
+  assert.deepEqual(await readDefinedSources([raw], send), [
+    { url: 'https://example.com/feed.json', name: 'Primary' },
+    { url: 'https://example.org/list', name: '' },
+  ]);
+  await assert.rejects(readDefinedSources([raw], async () => ({ status: 200, body: 'File unavailable' })), /no eligible URLs/);
+});
+
 test('a failed comment fetch leaves both the published list and checkpoint unchanged', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'tvbox-collector-'));
   try {
