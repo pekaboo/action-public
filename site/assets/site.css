@@ -63,9 +63,9 @@ nav .btn{min-height:40px;padding:0 18px;font-size:12px}
 .list{border-top:1px solid var(--line);margin-top:18px}
 .row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .row .nm{font-weight:600;overflow-wrap:anywhere}
-.row .nm small{display:block;font:12px "JetBrains Mono",monospace;color:var(--mute);margin-top:2px}
-.row .url{font:13.5px/1.5 "JetBrains Mono",monospace;color:#c9cfd6;overflow-wrap:anywhere}
-.row .url a:hover{color:#fff;text-decoration:underline}
+.row .nm small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;font:12px "JetBrains Mono",monospace;color:var(--mute)}
+.row .url{font:13.5px/1.5 "JetBrains Mono",monospace;color:#c9cfd6;overflow-wrap:anywhere;align-self:center}
+.row .url:hover{color:#fff;text-decoration:underline}
 .row .act{display:flex;gap:8px;flex:none}
 .tag{display:inline-block;font:10.5px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#9aa3ae;border:1px solid var(--line);padding:1px 6px;margin-right:6px;vertical-align:2px}
 .tag.http{color:#fbb315;border-color:#fbb31566}

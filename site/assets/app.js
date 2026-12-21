@@ -21,7 +21,7 @@ const h = (tag, attrs = {}, ...children) => {
     else if (k === 'text') el.textContent = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of children.flat()) if (c !== null && c !== undefined) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
   return el;
 };
 
@@ -83,11 +83,12 @@ function renderTvbox() {
     (!q || url.toLowerCase().includes(q) || name.toLowerCase().includes(q)));
   const list = document.getElementById('list-tvbox');
   list.replaceChildren(...items.map(({ url, name, kind }) => h('div', { class: 'row' },
-    h('div', { class: 'nm' }, name, h('small', {}, hostOf(url))),
-    h('div', { class: 'url' },
-      h('span', { class: `tag ${url.startsWith('http:') ? 'http' : ''}` }, url.startsWith('http:') ? 'http' : 'https'),
-      kind !== 'other' && h('span', { class: `tag ${kind === 'github' ? 'gh' : ''}` }, KINDS.find(k => k.id === kind).label),
-      h('a', { href: url, target: '_blank', rel: 'noopener noreferrer nofollow' }, url)),
+    h('div', { class: 'nm' }, name,
+      h('small', {},
+        h('span', { class: `tag ${url.startsWith('http:') ? 'http' : ''}` }, url.startsWith('http:') ? 'http' : 'https'),
+        kind !== 'other' && h('span', { class: `tag ${kind === 'github' ? 'gh' : ''}` }, KINDS.find(k => k.id === kind).label),
+        hostOf(url))),
+    h('a', { class: 'url', href: url, target: '_blank', rel: 'noopener noreferrer nofollow' }, url),
     h('div', { class: 'act' }, copyButton(url, 'Copy')))));
   document.getElementById('count-tvbox').textContent = `${items.length} of ${tvbox.items.length} URLs`;
 }
